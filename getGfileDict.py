@@ -2,6 +2,16 @@
 # Creates a dictionary with many useful values from an eqdsk.
 # I stole this code from Syun'ichi. I have no idea how it actually works.
 # I only did some modifications to get it to play nice
+#
+# MIRROR VERSION (copy of getGfileDict.py). Changes, marked "MIRROR:" below:
+#   1. Fields on the R = 0 axis: Bz is the limit 2a from a fit
+#      psi - psi_axis = a R^2 + b R^4; Br, Btor and jtor are 0 there.
+#      (Previously NaN/inf, which also turned every *mid profile into NaN.)
+#   2. isPlasma: psi_N <= 1, connected to the axis along R, and within the
+#      z extent of the boundary (the boundary is an open curve in a mirror).
+#   3. Removed the tokamak sign flip of psi when cpasma > 0.
+# Still tokamak-only and meaningless here: qpsi/qrz/qmid, gammamid, and
+# pressrz (eqdsk pressure is isotropic p(psi); mirror pressure is not).
 ###
 
 
@@ -10,7 +20,6 @@ import re
 import string
 import logging
 import shutil
-import shotToEqdsk
 from numpy import *
 from collections import OrderedDict
 import numpy as np
@@ -87,6 +96,7 @@ def add_extra_data(val):
     ssibry = val['ssibry']
 
     xpsi = (val['psirz']-val['ssimag'])/(val['ssibdry']-val['ssimag'])
+    val['psirz_N'] = xpsi
     for m, xv in enumerate(val['rgrid']):
         for n, yv in enumerate(val['zgrid']):
             if not isPlasma[n, m]:
@@ -112,16 +122,44 @@ def add_extra_data(val):
     fc[isPlasma != True] = 0.0
     val["pressrz"] = pr
     val["qrz"] = qr
-    val["btrz"] = fp/xx
 
-    dpsidz, dpsidr = np.gradient(psirz)
-    brrz = -dpsidz/(zgrid[1]-zgrid[0])/xx
-    bzrz = dpsidr/(rgrid[1]-rgrid[0])/xx
+    # MIRROR: the grid usually starts on the symmetry axis (R = 0), where
+    # every 1/R below is 0/0 or x/0. Compute away from the axis, then
+    # replace the axis column with its limiting value.
+    onAxis = np.abs(rgrid) < 1e-6*(rgrid[-1] - rgrid[0])
+    with np.errstate(divide='ignore', invalid='ignore'):
+        btrz = fp/xx
+
+        dpsidz, dpsidr = np.gradient(psirz)
+        brrz = -dpsidz/(zgrid[1]-zgrid[0])/xx
+        bzrz = dpsidr/(rgrid[1]-rgrid[0])/xx
+
+        mu0 = 4e-7*3.1415926535
+        jtrz = (xx*pc+fc/xx/mu0)/1e6  # 1e6=(MA/m2)
+
+    if onAxis.any():
+        # Near the axis psi(R,z) - psi(0,z) = a(z) R^2 + b(z) R^4, so
+        # Bz(0,z) = (1/R) dpsi/dR -> 2 a(z). Fit a and b by least squares
+        # over the first few off-axis points of each row: this averages
+        # out the ~1% noise in psi near the axis.
+        nfit = 6
+        iax = np.where(onAxis)[0][0]
+        # (int(np.min(...)): "from numpy import *" shadows the builtin min)
+        cols = np.arange(iax + 1, int(np.min([iax + 1 + nfit, len(rgrid)])))
+        R = rgrid[cols]
+        A = np.column_stack([R**2, R**4])
+        dpsi = psirz[:, cols] - psirz[:, [iax]]          # (nz, nfit)
+        coef, *_ = np.linalg.lstsq(A, dpsi.T, rcond=None)  # (2, nz)
+        bzrz[:, iax] = 2*coef[0]
+        # Br, Btor and the toroidal (diamagnetic) current all vanish on axis
+        brrz[:, iax] = 0.0
+        btrz[:, iax] = 0.0
+        jtrz[:, iax] = 0.0
+
+    val["btrz"] = btrz
     val["brrz"] = brrz
     val["bzrz"] = bzrz
-
-    mu0 = 4e-7*3.1415926535
-    val["jtrz"] = (xx*pc+fc/xx/mu0)/1e6  # 1e6=(MA/m2)
+    val["jtrz"] = jtrz
 
     k = (val["zmaxis"] - rgrid[0])/(rgrid[1] - rgrid[0])
     from scipy.interpolate import RectBivariateSpline
@@ -162,6 +200,7 @@ def add_extra_data(val):
 
 #if no target directory path is passed in, use target in getTargetInfo
 #assumes the target is of the form /X/X/X/X/MACHINE_shots/MACHINE_SHOTNUM/targetDirectory
+
 def getGfileDict(targetDir = None):
     if targetDir is None:
         import getTargetInfo
@@ -185,6 +224,7 @@ def getGfileDict(targetDir = None):
     eqdskName = shotToEqdsk.getEqdskName(shot, machine = machine)
     
     fileLoc = f'{targetDir}/{eqdskName}'
+
     print(f'opening eqdsk: {fileLoc}')
     def is_ascii(s):
         return all([ord(c) < 128 for c in s])
@@ -240,14 +280,11 @@ def getGfileDict(targetDir = None):
     zgrid = zmid-0.5*zdim + zdim*np.arange(mh)/(mh-1.)
 
     psirzraw = psirz.copy()
-    if cpasma > 0:
-        sss = -1
-        ssimag = ssimag*sss
-        ssibdry = ssibdry*sss
-        ssibry = ssibry*sss
-        psirz = psirz*sss
-        ffprim = ffprim*sss
-        pprime = pprime*sss
+    # MIRROR: the tokamak version flipped the sign of psi (and ffprim,
+    # pprime) when cpasma > 0, a tokamak sign convention. In a mirror the
+    # plasma current is diamagnetic, so that flip would reverse Br and Bz.
+    # psi is used as written; the normalised flux
+    # (psi - ssimag)/(ssibry - ssimag) does not depend on its sign.
 
     gfileDict = {}
 
@@ -373,25 +410,21 @@ def getGfileDict(targetDir = None):
         if line0.endswith('/'):
             sec = None
     """
-    xx, yy = np.meshgrid(rgrid, zgrid)
-#   isPlasma = xx.copy()
-    sss = len(rgrid)*len(zgrid)
-    isPlasma = np.array([False]*sss).reshape(len(zgrid), len(rgrid))
-    for m, xv in enumerate(rgrid):
-        for n, yv in enumerate(zgrid):
-            dx = rzbbbs[:, 0] - xv
-            dy = rzbbbs[:, 1] - yv
-            d1 = np.sqrt(dx[:-1]**2 + dy[:-1]**2)
-            d2 = np.sqrt(dx[1:]**2 + dy[1:]**2)
-
-            d = (dx[:-1]*dy[1:] - dx[1:]*dy[:-1])/d1/d2
-            d = d[np.abs(d) < 1.0]
-            xxxx = sum(np.arcsin(d))
-            isPlasma[n, m] = (np.abs(xxxx) > 3)
-#              print isPlasma[n, m] > 3
-#   gfileDict['isPlasma0'] = isPlasma
-#   print 'here'
-#   isPlasma =  np.abs(isPlasma) > 3
+    # MIRROR: the boundary (rbbbs, zbbbs) is an open curve on the R > 0 side,
+    # running from one end of the device to the other, so the tokamak
+    # "is the point inside a closed contour" test does not work.
+    # Instead a point is plasma if
+    #   - its normalised flux is <= 1 (sign-independent),
+    #   - it is connected to the axis along its row of constant z, i.e. psi_N
+    #     has not yet exceeded 1 between R = 0 and this point (this excludes
+    #     regions near/outside the coils where psi drops back below psi_b),
+    #   - it lies within the z extent of the boundary (this excludes the
+    #     expander beyond the ends of the boundary, where psi < psi_b too).
+    psiN = (psirz - ssimag)/(ssibry - ssimag)
+    isPlasma = np.cumprod(psiN <= 1.0, axis=1).astype(bool)
+    zbmin, zbmax = np.min(gfileDict["zbbbs"]), np.max(gfileDict["zbbbs"])
+    inZ = (zgrid >= zbmin) & (zgrid <= zbmax)
+    isPlasma &= inZ[:, None]
     gfileDict["isPlasma"] = isPlasma
     
     
