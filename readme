@@ -1,0 +1,27 @@
+Hello! and Welcome!
+
+This is a set of scripts to generate, run, and analyze AORSA simulations.
+
+The scan_scripts directory contains scripts that do the generation and running.
+The diagPlotting contain diagnostics plotting scripts to analyze particular cases.
+Another key file is getTargetInfo.py. This points to the directory of the AORSA run of interest and tells the diagPlotting scripts where to get the information to plot.
+
+Setup:
+1) Change the scripts_location variable at the top of setupInputFiles.py to point to your install of AORSA_scripts
+
+2) These scripts do assume a certain file structure for where the AORSA cases live. 
+For each machine and shot that is simulated, a MACHINE_SHOT directory is required. 
+So an example would be Hammir_zeroBeta, which corresponds to looking at the Hammir-DD flattop taking beta to not-self-consistently be zero.
+
+Each AORSA run is then a subdirectory of this MACHINE_SHOT directory and must also starting with MACHINE_SHOT.
+Ex: .../Hammir_zeroBeta/Hammir_zeroBeta_10kpara_40MHz/
+
+There can be intermediate directories whose name should not matter.
+Ex: .../Hammir_zeroBeta/halfTe/Hammir_zeroBeta_10kpara_40MHz/
+
+I would suggest making your filestructure look like this:
+/pscratch/sd/g/grutherf/aorsa_batch/Hammir_shots/....
+and then making symlink to aorsa_batch live in your AORSA_scripts directory
+
+3) For each MACHINE_SHOT, an eqdsk should live directly underneath it, which will be copied when a new AORSA run is made via the scan scripts. 
+Update shotToEqdsk.py for each new shot you make.
