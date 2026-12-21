@@ -21,18 +21,13 @@ n_e = (n_0-n_1)*(1-rhos**r_1)**r_2+n_1
 
 n_e = np.array([float(f"{x:.3g}") for x in n_e])
 
-#T_e0 = 28; T_e1 = .1; t_1 = 3.2; t_2 = .4
-T_e0 = 20; T_e1 = 1; t_1 = 3.2; t_2 = .4
+T_e0 = 28; T_e1 = 1; t_1 = 3.2; t_2 = .4
 T_e = (T_e0-T_e1)*(1-rhos**t_1)**t_2+T_e1
 
-#T_e0 = .5; T_e1 = .1; t_1 = 3.2; t_2 = .4
-#T_e = (T_e0-T_e1)*(1-rhos**t_1)**t_2+T_e1
-
 T_i0 = 20; T_i1 = .1; t_1 = 3.2; t_2 = .4
-T_i0 = 20; T_i1 = 1; t_1 = 3.2; t_2 = .4
 T_i = (T_i0-T_i1)*(1-rhos**t_1)**t_2+T_i1
 
-X_H = 0.1
+X_H = 0.0
 
 n_D = (1-X_H)*n_e
 n_H = X_H*n_e
@@ -54,8 +49,8 @@ ax2.legend(loc = 'center left')
 
 plt.show()
 
-nmodesx = 32
-nmodesy = 128
+nmodesx = 128
+nmodesy = 256
 
 nproc = 16
 
@@ -140,25 +135,25 @@ aorsaEdits = {
     }
 }
 
-targetStem = f'/global/homes/g/grutherf/codes/AORSA_scripts/aorsa_batch/Hammir_shots/Hammir_zeroBeta/15MHz_scoping/'
+targetStem = f'/global/homes/g/grutherf/codes/AORSA_scripts/aorsa_batch/Hammir_shots/Hammir_zeroBeta/targetFilter/'
 
 
-fs = [14e6]
+fs = [20e6]
 w = .1 #strap width
 delta = 0.05
-numStraps = 5
+numStraps = 4
 #width of the antenna from the center of the first strap to the center of the last strap
 centerToCenterWidth = (numStraps-1)*(w+delta)
-antennaCenters = [1]#,1,2]#1.8
+antennaCenters = [0]#,1,2]#1.8
 
 kparaTargets = [10]#,7,10]
-xkperp_cutoffs = [.1]
+xkperp_cutoffs = [0.2]
 
 for f in fs:
     for xkperp_cutoff in xkperp_cutoffs:
         for kparaTarget in kparaTargets:
             for antennaCenter in antennaCenters:
-                targetDir = f'{targetStem}/Hammir_zeroBeta_{f/1e6:.0f}MHz_{nmodesx}x{nmodesy}_{kparaTarget:.0f}kpara_antCent{antennaCenter}_{T_e0:.0f}Te_{T_i0:.0f}Ti_{n_0/1e19:.2f}ne_{X_H}XH_{xkperp_cutoff}xkperpCutoff'
+                targetDir = f'{targetStem}/Hammir_zeroBeta_{f/1e6:.0f}MHz_{nmodesx}x{nmodesy}_{kparaTarget:.0f}kpara_antCent{antennaCenter}_{T_e0:.0f}Te_{T_i0:.0f}Ti_{n_0/1e19:.2f}ne_{X_H}XH_{xkperp_cutoff}xkperpCutoff_noFilter'
 
                 aorsaEdits['aorsa2din']['freqcy'] = f
                 yant = [0]

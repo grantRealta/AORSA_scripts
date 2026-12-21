@@ -24,6 +24,7 @@ class InputFileHelper:
     def __init__(self, targetDir = None,  
                  aorsa_edits = None,
                  aorsa_template_name = 'aorsa2d.in',
+                 aorsa_executable = "/global/cfs/cdirs/m4487/jwright/aorsa/xaorsa2d"
                 ):
 
         if targetDir == None:
@@ -45,6 +46,7 @@ class InputFileHelper:
         self.aorsa_edits['aorsa2din']['eqdsk'] = self.eqdskName
 
         self.numCores = self.aorsa_edits['aorsa2din']['nprow']*self.aorsa_edits['aorsa2din']['npcol']
+        self.executable = aorsa_executable
 
 
     def copyInputFileTemplates(self):
@@ -71,13 +73,13 @@ class InputFileHelper:
         file_path = Path(f"{self.targetDir}/aorsa.slurm")
 
         cpus_per_task = int(256/self.numCores)
-        executable = "/global/cfs/cdirs/m4487/jwright/aorsa/xaorsa2d"
+        
 
         lines = file_path.read_text().splitlines()
 
         lines[-1] = (
             f"srun -n {int(self.numCores)} -c {cpus_per_task} "
-            f"--cpu_bind=cores {executable}"
+            f"--cpu_bind=cores {self.executable}"
         )
 
         file_path.write_text("\n".join(lines) + "\n")

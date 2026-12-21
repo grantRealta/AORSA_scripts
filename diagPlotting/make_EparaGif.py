@@ -40,7 +40,8 @@ fig, ax = plt.subplots(figsize=(10, 4))
 pcm = ax.pcolormesh(zs, rs, np.real(Epara), shading='auto', cmap='bwr', vmin=-vlim, vmax=vlim)
 fig.colorbar(pcm, ax=ax, label=r"Re(E$_{||}e^{-i\omega t}$)", shrink=0.7)
 
-helper.addResonanceCurve(ax, nml['aorsa2din']['freqcy'])
+helper.addResonanceCurve(ax, nml['aorsa2din']['freqcy'], m = 1.67e-27)
+helper.addResonanceCurve(ax, nml['aorsa2din']['freqcy'], m = 3.343e-27, color = 'tab:green')
 
 ax.set_ylabel('r (m)')
 ax.set_xlabel('z (m)')

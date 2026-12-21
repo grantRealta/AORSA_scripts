@@ -23,7 +23,7 @@ import shutil
 from numpy import *
 from collections import OrderedDict
 import numpy as np
-
+import shotToEqdsk
 
 def string_split_ig(s, sep):
     return [x for x in re.split(sep, s) if x != '']
@@ -97,10 +97,10 @@ def add_extra_data(val):
 
     xpsi = (val['psirz']-val['ssimag'])/(val['ssibdry']-val['ssimag'])
     val['psirz_N'] = xpsi
-    for m, xv in enumerate(val['rgrid']):
-        for n, yv in enumerate(val['zgrid']):
-            if not isPlasma[n, m]:
-                xpsi[n, m] = 1.0
+    #for m, xv in enumerate(val['rgrid']):
+    #    for n, yv in enumerate(val['zgrid']):
+    #        if not isPlasma[n, m]:
+    #            pass#xpsi[n, m] = 1.0
     rgrid = val['rgrid']
     zgrid = val['zgrid']
     xx, yy = np.meshgrid(rgrid, zgrid)

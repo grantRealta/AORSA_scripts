@@ -31,7 +31,7 @@ rs = np.concatenate((-rs[::-1], rs))
 Eplus = np.concatenate((Eplus[::-1, :], Eplus), axis=0)
 
 # fixed color scale across all frames: |E| bounds Re(E e^{-iwt}) at every phase
-vlim = 2000#np.nanmax(np.abs(Eplus))
+vlim = 2e3#np.nanmax(np.abs(Eplus))
 
 nFrames = 48
 phases = np.linspace(0, 2*np.pi, nFrames, endpoint=False)   # endpoint=False -> seamless loop
@@ -40,7 +40,8 @@ fig, ax = plt.subplots(figsize=(10, 4))
 pcm = ax.pcolormesh(zs, rs, np.real(Eplus), shading='auto', cmap='bwr', vmin=-vlim, vmax=vlim)
 fig.colorbar(pcm, ax=ax, label=r"Re(E$_{+}e^{-i\omega t}$)", shrink=0.7)
 
-helper.addResonanceCurve(ax, nml['aorsa2din']['freqcy'])
+helper.addResonanceCurve(ax, nml['aorsa2din']['freqcy'], m = 1.67e-27)
+helper.addResonanceCurve(ax, nml['aorsa2din']['freqcy'], m = 3.343e-27, color = 'tab:green')
 
 ax.set_ylabel('r (m)')
 ax.set_xlabel('z (m)')

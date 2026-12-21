@@ -4,10 +4,10 @@ if machine == 'Hammir':
     shot = 'zeroBeta'
     timeString = ''
 
-    intermediaryDir = '15MHz_scoping/'
+    intermediaryDir = 'targetFilter2/'
 
     topmostShotDir = f'/global/homes/g/grutherf/scratch/aorsa_batch/{machine}_shots/{machine}_{shot}{timeString}'
-    targetDir = f'{topmostShotDir}/{intermediaryDir}{machine}_{shot}_15MHz_32x128_10kpara_antCent2_20Te_20Ti_1.57ne_0.1XH_0.1xkperpCutoff'
+    targetDir = f'{topmostShotDir}/{intermediaryDir}{machine}_{shot}_20MHz_64x128_antCent0_28Te_0.5xkperpCutoff_absorbing'
 
 
 #returns the directory where the shot of interest is stored
